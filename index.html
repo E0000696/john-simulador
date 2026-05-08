@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ANTIMATERIA — Simulador de Aniquilación</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{--neon:#00fff7;--danger:#ff2a2a;--warn:#ffaa00;--antimatter:#bf00ff;--bg:#030508;--panel:rgba(6,12,22,0.97);--border:rgba(0,255,247,0.18);--glow:0 0 24px rgba(0,255,247,0.35);--pw:320px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:#c8e0f0;font-family:'Rajdhani',sans-serif}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.05) 2px,rgba(0,0,0,.05) 4px);pointer-events:none;z-index:9998}
+#map-wrap{position:absolute;inset:0;background:#07101a}
+#map-canvas{position:absolute;top:0;left:0;cursor:crosshair;touch-action:none}
+#fx-canvas{position:fixed;inset:0;pointer-events:none;z-index:300}
+#header{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(180deg,rgba(3,5,8,.99) 70%,transparent);border-bottom:1px solid var(--border);height:52px}
+#menu-toggle{display:none;width:38px;height:38px;border:1px solid var(--border);background:transparent;color:var(--neon);font-size:1.1rem;cursor:pointer;border-radius:3px;align-items:center;justify-content:center;flex-shrink:0}
+.logo{font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:900;letter-spacing:.2em;color:var(--neon);text-shadow:var(--glow);white-space:nowrap}
+.logo span{color:var(--antimatter)}
+#status-bar{font-family:'Share Tech Mono',monospace;font-size:.65rem;color:var(--warn);margin-left:auto;text-align:right;animation:blink 1.5s step-end infinite;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+@keyframes blink{50%{opacity:.3}}
+#panel{position:fixed;left:0;top:52px;bottom:0;width:var(--pw);z-index:999;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--neon) transparent;transition:transform .3s cubic-bezier(.4,0,.2,1)}
+#panel::-webkit-scrollbar{width:3px}
+#panel::-webkit-scrollbar-thumb{background:var(--neon);border-radius:2px}
+#panel.off{transform:translateX(-100%)}
+.sec{font-family:'Orbitron',sans-serif;font-size:.58rem;letter-spacing:.28em;text-transform:uppercase;color:var(--neon);opacity:.65;padding:12px 16px 3px;border-top:1px solid var(--border);margin-top:4px}
+.sec:first-child{border-top:none;margin-top:0}
+.ctrl{padding:8px 16px;display:flex;flex-direction:column;gap:5px}
+.ctrl label{font-family:'Share Tech Mono',monospace;font-size:.7rem;color:rgba(200,224,240,.7);display:flex;justify-content:space-between;align-items:center}
+.val{color:var(--neon);font-size:.82rem;font-weight:bold}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:linear-gradient(90deg,var(--antimatter),var(--neon));border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--neon);box-shadow:0 0 8px var(--neon);cursor:pointer}
+.unit-row{display:flex;gap:5px;padding:0 16px 7px}
+.unit-btn{flex:1;padding:6px 2px;border:1px solid var(--border);background:transparent;color:rgba(200,224,240,.5);font-family:'Share Tech Mono',monospace;font-size:.68rem;cursor:pointer;transition:all .2s;border-radius:2px}
+.unit-btn.active{border-color:var(--neon);color:var(--neon);background:rgba(0,255,247,.07)}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:5px 10px 3px;border:1px solid var(--border);background:var(--border);border-radius:3px;overflow:hidden}
+.stat{background:rgba(4,10,20,.92);padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.slbl{font-family:'Share Tech Mono',monospace;font-size:.55rem;color:rgba(200,224,240,.38);letter-spacing:.08em;text-transform:uppercase}
+.sval{font-family:'Orbitron',sans-serif;font-size:.8rem;color:var(--neon);font-weight:700;line-height:1.1}
+.sval.d{color:var(--danger);text-shadow:0 0 6px var(--danger)}.sval.w{color:var(--warn)}.sval.p{color:var(--antimatter)}
+.cmp{padding:6px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(0,255,247,.05)}
+.ci{font-size:1.1rem;width:22px;text-align:center;flex-shrink:0}
+.ct{flex:1;min-width:0}
+.cn{font-size:.73rem;color:rgba(200,224,240,.65)}
+.mbw{margin:2px 0}
+.mb{height:2px;border-radius:2px;background:linear-gradient(90deg,var(--neon),var(--antimatter));transition:width .4s}
+.cp{font-family:'Orbitron',sans-serif;font-size:.82rem;flex-shrink:0}
+.instr{margin:5px 16px 8px;padding:8px 10px;border:1px solid rgba(0,255,247,.09);background:rgba(0,255,247,.02);border-radius:2px}
+.instr p{font-size:.7rem;color:rgba(200,224,240,.45);line-height:1.55}
+.instr p strong{color:var(--neon)}
+#sr{display:flex;gap:5px;padding:6px 16px 3px}
+#si{flex:1;background:rgba(0,255,247,.04);border:1px solid var(--border);color:var(--neon);font-family:'Share Tech Mono',monospace;font-size:.7rem;padding:7px 9px;border-radius:2px;outline:none;min-width:0}
+#si::placeholder{color:rgba(0,255,247,.25)}
+#sb{padding:7px 11px;background:transparent;border:1px solid var(--neon);color:var(--neon);font-family:'Share Tech Mono',monospace;font-size:.68rem;cursor:pointer;border-radius:2px}
+#det-btn{margin:10px 16px 5px;padding:14px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-family:'Orbitron',sans-serif;font-size:.78rem;letter-spacing:.25em;text-transform:uppercase;cursor:pointer;border-radius:2px;transition:all .2s;position:relative;overflow:hidden;width:calc(100% - 32px)}
+#det-btn:hover,#det-btn:active{background:rgba(255,42,42,.12);box-shadow:0 0 20px rgba(255,42,42,.5)}
+#det-btn::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,42,42,.18),transparent);animation:sweep 2s infinite}
+@keyframes sweep{to{left:100%}}
+#rst-btn{margin:0 16px 14px;padding:8px;border:1px solid var(--border);background:transparent;color:rgba(200,224,240,.45);font-family:'Share Tech Mono',monospace;font-size:.68rem;letter-spacing:.12em;cursor:pointer;border-radius:2px;transition:all .2s;width:calc(100% - 32px)}
+#rst-btn:hover{border-color:var(--neon);color:var(--neon)}
+#mc{position:fixed;right:12px;bottom:70px;z-index:1000;display:flex;flex-direction:column;gap:5px}
+.mb2{width:40px;height:40px;border:1px solid var(--border);background:rgba(4,10,20,.92);color:var(--neon);font-size:1.4rem;cursor:pointer;border-radius:3px;display:flex;align-items:center;justify-content:center}
+#flash{position:fixed;inset:0;z-index:8000;background:white;opacity:0;pointer-events:none}
+#det-ov{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(0,0,0,.82);backdrop-filter:blur(6px)}
+#det-ov.show{display:flex}
+#det-ov h2{font-family:'Orbitron',sans-serif;font-size:1.6rem;color:var(--danger);text-shadow:0 0 40px var(--danger),0 0 80px rgba(255,0,0,.4);animation:pulse .45s ease infinite alternate}
+@keyframes pulse{from{opacity:.75;transform:scale(.98)}to{opacity:1;transform:scale(1.02)}}
+#det-ov p{font-family:'Share Tech Mono',monospace;font-size:.78rem;color:rgba(200,224,240,.88);text-align:center;max-width:300px;line-height:1.9;padding:0 20px}
+.cdet{margin-top:8px;padding:11px 30px;border:1px solid var(--neon);background:transparent;color:var(--neon);font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:.2em;cursor:pointer;border-radius:2px}
+#pn{position:fixed;bottom:12px;right:12px;z-index:1000;max-width:220px;padding:8px 12px;background:rgba(4,10,20,.92);border:1px solid var(--border);border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:.6rem;color:rgba(200,224,240,.4);line-height:1.55}
+#pn strong{color:var(--neon)}
+#coords{position:fixed;bottom:12px;left:calc(var(--pw) + 10px);z-index:1000;font-family:'Share Tech Mono',monospace;font-size:.65rem;color:rgba(0,255,247,.4);background:rgba(4,10,20,.85);padding:5px 9px;border:1px solid var(--border);border-radius:2px;pointer-events:none;transition:left .3s}
+
+
+/* EDUCATIONAL LAYER */
+.edu-card{margin:8px 16px 10px;padding:10px 11px;border:1px solid rgba(0,255,247,.12);background:linear-gradient(180deg,rgba(0,255,247,.045),rgba(191,0,255,.025));border-radius:4px;box-shadow:0 0 18px rgba(0,255,247,.04)}
+.edu-title{font-family:'Orbitron',sans-serif;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--neon);margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.edu-text{font-size:.74rem;line-height:1.45;color:rgba(200,224,240,.63)}
+.edu-text b{color:#eafcff}.edu-text small{color:rgba(200,224,240,.45)}
+.zone-list{display:flex;flex-direction:column;gap:6px;margin:8px 16px}
+.zone{padding:8px 10px;border-radius:4px;border:1px solid rgba(255,255,255,.08);background:rgba(4,10,20,.82);display:grid;grid-template-columns:24px 1fr;gap:7px;align-items:start}
+.zone .zico{font-size:1rem;line-height:1.1;text-align:center}.zone .zt{font-family:'Orbitron',sans-serif;font-size:.58rem;letter-spacing:.08em;text-transform:uppercase}.zone .zd{font-size:.7rem;line-height:1.35;color:rgba(200,224,240,.62);margin-top:2px}.zone.red{border-color:rgba(255,42,42,.24)}.zone.purple{border-color:rgba(191,0,255,.28)}.zone.orange{border-color:rgba(255,170,0,.25)}.zone.blue{border-color:rgba(136,204,255,.22)}
+.help-btn{margin:6px 16px 4px;padding:9px 10px;border:1px solid var(--border);background:rgba(0,255,247,.035);color:var(--neon);font-family:'Share Tech Mono',monospace;font-size:.68rem;cursor:pointer;border-radius:3px;width:calc(100% - 32px);transition:all .2s}.help-btn:hover{border-color:var(--neon);box-shadow:0 0 16px rgba(0,255,247,.15)}
+#det-ov .result-card{max-width:min(720px,92vw);max-height:78vh;overflow:auto;padding:18px 22px;border:1px solid rgba(0,255,247,.18);background:rgba(3,7,14,.78);border-radius:8px;box-shadow:0 0 40px rgba(0,255,247,.08)}
+#det-ov .result-card p{max-width:none;text-align:left;padding:0;font-family:'Rajdhani',sans-serif;font-size:.92rem;line-height:1.45;color:rgba(225,245,255,.84)}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.result-box{border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);border-radius:5px;padding:9px}.result-box b{font-family:'Orbitron',sans-serif;font-size:.64rem;letter-spacing:.08em;text-transform:uppercase}.result-box span{display:block;margin-top:4px;font-size:.78rem;color:rgba(225,245,255,.72)}
+.kid-note{margin-top:10px;padding:10px;border:1px solid rgba(0,255,247,.15);background:rgba(0,255,247,.035);border-radius:5px;color:rgba(225,245,255,.78)}
+#lesson-ov{position:fixed;inset:0;z-index:9100;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);padding:18px}#lesson-ov.show{display:flex}.lesson-box{width:min(760px,95vw);max-height:86vh;overflow:auto;border:1px solid rgba(0,255,247,.22);background:rgba(4,10,20,.96);box-shadow:0 0 50px rgba(0,255,247,.12);border-radius:9px;padding:18px}.lesson-box h2{font-family:'Orbitron',sans-serif;color:var(--neon);font-size:1rem;letter-spacing:.12em;margin-bottom:10px}.lesson-box h3{font-family:'Orbitron',sans-serif;color:var(--warn);font-size:.75rem;margin:14px 0 6px}.lesson-box p,.lesson-box li{font-size:.9rem;line-height:1.45;color:rgba(225,245,255,.78)}.lesson-box ul{padding-left:18px}.lesson-close{margin-top:14px;padding:10px 18px;border:1px solid var(--neon);background:transparent;color:var(--neon);font-family:'Orbitron',sans-serif;cursor:pointer;border-radius:3px}
+@media(max-width:600px){.result-grid{grid-template-columns:1fr}#det-ov .result-card{max-height:80vh;padding:14px}.lesson-box{padding:14px}.edu-text{font-size:.78rem}.zone .zd{font-size:.74rem}}
+
+/* MOBILE */
+@media(max-width:600px){
+  :root{--pw:100vw}
+  #menu-toggle{display:flex}
+  #status-bar{font-size:.58rem;max-width:130px}
+  #panel{border-right:none}
+  #coords,#pn{display:none}
+  #mc{bottom:68px}
+  #mob-bar{display:flex !important}
+}
+#mob-bar{display:none;position:fixed;bottom:0;left:0;right:0;z-index:998;background:rgba(6,12,22,.97);border-top:1px solid var(--border);padding:8px 12px;gap:8px}
+#mob-bar button{flex:1;padding:13px;font-family:'Orbitron',sans-serif;font-size:.72rem;letter-spacing:.15em;border-radius:2px;cursor:pointer;border:1px solid;transition:all .2s}
+#mdet{border-color:var(--danger);color:var(--danger);background:transparent}
+#mrst{border-color:var(--border);color:rgba(200,224,240,.5);background:transparent}
+#mdet:active{background:rgba(255,42,42,.15)}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+<canvas id="fx-canvas"></canvas>
+<div id="map-wrap"><canvas id="map-canvas"></canvas></div>
+
+<header id="header">
+  <button id="menu-toggle">☰</button>
+  <div><div class="logo">ANTI<span>MATERIA</span></div></div>
+  <div id="status-bar">▶ TOCA EL MAPA</div>
+</header>
+
+<div id="panel" class="off">
+  <div class="sec">Masa de Antimateria</div>
+  <div class="ctrl">
+    <label>Cantidad <span class="val" id="mdis">0.2500 g</span></label>
+    <input type="range" id="msl" min="-6" max="6" step="0.01" value="-0.602">
+  </div>
+  <div class="unit-row">
+    <button class="unit-btn active" data-u="g">g</button>
+    <button class="unit-btn" data-u="kg">kg</button>
+    <button class="unit-btn" data-u="mg">mg</button>
+    <button class="unit-btn" data-u="ug">μg</button>
+  </div>
+  <div class="sec">Energía Liberada</div>
+  <div class="sgrid">
+    <div class="stat"><span class="slbl">Energía (J)</span><span class="sval p" id="ej">—</span></div>
+    <div class="stat"><span class="slbl">Equiv. TNT</span><span class="sval w" id="et">—</span></div>
+    <div class="stat"><span class="slbl">Masa total</span><span class="sval" id="mt">—</span></div>
+    <div class="stat"><span class="slbl">Temp. pico</span><span class="sval d" id="tp">—</span></div>
+  </div>
+  <div class="sec">Radios de Destrucción</div>
+  <div class="sgrid">
+    <div class="stat"><span class="slbl">🔴 Bola de fuego</span><span class="sval d" id="rf">—</span></div>
+    <div class="stat"><span class="slbl">☢️ Radiación</span><span class="sval p" id="rr">—</span></div>
+    <div class="stat"><span class="slbl">🌡 Quemaduras 3°</span><span class="sval w" id="rth">—</span></div>
+    <div class="stat"><span class="slbl">💨 Onda de choque</span><span class="sval" id="rb">—</span></div>
+  </div>
+  <button class="help-btn" id="edu-btn">❓ ¿Qué significan estos radios?</button>
+  <div class="zone-list">
+    <div class="zone red"><div class="zico">🔴</div><div><div class="zt">Bola de fuego</div><div class="zd">Zona más caliente: materia y objetos cercanos se destruyen casi al instante.</div></div></div>
+    <div class="zone purple"><div class="zico">☢️</div><div><div class="zt">Radiación</div><div class="zd">Energía invisible que puede dañar células, órganos y ADN.</div></div></div>
+    <div class="zone orange"><div class="zico">🌡</div><div><div class="zt">Calor extremo</div><div class="zd">Puede causar quemaduras graves e incendios a distancia.</div></div></div>
+    <div class="zone blue"><div class="zico">💨</div><div><div class="zt">Onda de choque</div><div class="zd">Pared de aire comprimido que rompe ventanas, estructuras y lanza objetos.</div></div></div>
+  </div>
+  <div class="edu-card">
+    <div class="edu-title">🧠 Modo explicación</div>
+    <div class="edu-text">Los círculos del mapa no son “decoración”: cada uno representa una zona de efecto. Entre más masa de antimateria uses, más crecen los radios.</div>
+  </div>
+  <div class="sec">Comparaciones</div>
+  <div class="cmp"><span class="ci">☀️</span><div class="ct"><div class="cn">% Hiroshima (15 kt)</div><div class="mbw"><div class="mb" id="bh" style="width:0%"></div></div></div><span class="cp" id="ph" style="color:var(--warn)">—</span></div>
+  <div class="cmp"><span class="ci">💣</span><div class="ct"><div class="cn">vs Tsar Bomba (50 Mt)</div><div class="mbw"><div class="mb" id="bt" style="width:0%"></div></div></div><span class="cp" id="pt" style="color:var(--neon)">—</span></div>
+  <div class="cmp"><span class="ci">⚡</span><div class="ct"><div class="cn">Relámpagos equiv.</div><div class="mbw"><div class="mb" id="bl" style="width:0%;background:linear-gradient(90deg,#ff0,#fff)"></div></div></div><span class="cp" id="pl" style="color:#ffff88">—</span></div>
+  <div class="sec">Buscar Lugar</div>
+  <div id="sr"><input id="si" type="text" placeholder="Ciudad o lugar..."/><button id="sb">IR</button></div>
+  <div class="sec">Detonación</div>
+  <div class="instr"><p><strong>1.</strong> Ajusta la masa<br><strong>2.</strong> Toca el mapa → epicentro<br><strong>3.</strong> Presiona ⚡ DETONAR</p></div>
+  <button id="det-btn">⚡ DETONAR</button>
+  <button id="rst-btn">↺ REINICIAR</button>
+</div>
+
+<div id="mob-bar">
+  <button id="mdet">⚡ DETONAR</button>
+  <button id="mrst">↺ RESET</button>
+</div>
+
+<div id="mc">
+  <button class="mb2" id="zi">+</button>
+  <button class="mb2" id="zo">−</button>
+</div>
+<div id="coords">LAT — / LNG —</div>
+
+<div id="det-ov">
+  <div class="result-card">
+    <h2>⚡ ANIQUILACIÓN</h2>
+    <p id="dtxt"></p>
+    <button class="cdet" id="clov">CERRAR</button>
+  </div>
+</div>
+
+<div id="lesson-ov">
+  <div class="lesson-box">
+    <h2>❓ Guía rápida de la explosión</h2>
+    <p>Este simulador muestra una idea física: cuando antimateria toca materia normal, ambas se convierten en energía. Es como transformar masa directamente en luz, calor, radiación y movimiento.</p>
+    <h3>🔴 Bola de fuego</h3>
+    <p>Es la zona central y más caliente. En una explosión real, ahí la destrucción sería prácticamente inmediata.</p>
+    <h3>☢️ Radiación</h3>
+    <p>No se ve como una llama, pero puede atravesar el cuerpo y dañar células. Por eso aparece como una zona distinta al fuego.</p>
+    <h3>🌡 Quemaduras de tercer grado</h3>
+    <p>Representa el calor intenso que viaja hacia afuera. Puede causar incendios o lesiones graves incluso lejos del centro.</p>
+    <h3>💨 Onda de choque</h3>
+    <p>Es aire empujado violentamente. Puede romper ventanas, paredes ligeras y lanzar objetos como proyectiles.</p>
+    <h3>🧒 Cómo leerlo fácil</h3>
+    <ul>
+      <li>Rojo: zona de destrucción extrema.</li>
+      <li>Morado: zona de radiación peligrosa.</li>
+      <li>Naranja: zona de calor severo.</li>
+      <li>Azul: zona de golpe de aire y daño estructural.</li>
+    </ul>
+    <button class="lesson-close" id="lesson-close">ENTENDIDO</button>
+  </div>
+</div>
+
+<div id="pn"><strong>Educativo:</strong> modelo simplificado para visualizar escalas de energía. No predice daños reales con precisión militar/ingenieril.</div>
+
+<script>
+// MAP ENGINE
+const canvas=document.getElementById('map-canvas'),ctx=canvas.getContext('2d');
+const fxC=document.getElementById('fx-canvas'),fxX=fxC.getContext('2d');
+const isMob=()=>window.innerWidth<=600;
+
+const map={lat:41.9029,lng:12.4534,zoom:15,drag:false,moved:false,lx:0,ly:0,epi:null,bd:null,tc:new Map()};
+
+function resize(){
+  canvas.width=fxC.width=window.innerWidth;
+  canvas.height=fxC.height=window.innerHeight;
+  render();
+}
+window.addEventListener('resize',resize);
+
+function l2t(lng,z){return(lng+180)/360*Math.pow(2,z)}
+function a2t(lat,z){return(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*Math.pow(2,z)}
+function t2a(y,z){return Math.atan(Math.sinh(Math.PI*(1-2*y/Math.pow(2,z))))*180/Math.PI}
+function t2l(x,z){return x/Math.pow(2,z)*360-180}
+function ll2p(lat,lng){const z=map.zoom,ts=256,cx=l2t(map.lng,z),cy=a2t(map.lat,z);return{x:canvas.width/2+(l2t(lng,z)-cx)*ts,y:canvas.height/2+(a2t(lat,z)-cy)*ts}}
+function p2ll(x,y){const z=map.zoom,ts=256,cx=l2t(map.lng,z),cy=a2t(map.lat,z);return{lat:t2a(cy+(y-canvas.height/2)/ts,z),lng:t2l(cx+(x-canvas.width/2)/ts,z)}}
+function mpp(lat,z){return 156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,z)}
+
+const srvs=['a','b','c'];let si2=0;
+function turl(z,x,y){return`https://${srvs[(si2++)%3]}.tile.openstreetmap.org/${z}/${x}/${y}.png`}
+function tile(z,x,y){const k=`${z}/${x}/${y}`;if(map.tc.has(k))return map.tc.get(k);const i=new Image();i.crossOrigin='anonymous';i.src=turl(z,x,y);i.onload=()=>render();map.tc.set(k,i);return i}
+
+function render(){
+  const W=canvas.width,H=canvas.height,z=map.zoom,ts=256,n=Math.pow(2,z);
+  ctx.fillStyle='#07101a';ctx.fillRect(0,0,W,H);
+  const cx=l2t(map.lng,z),cy=a2t(map.lat,z);
+  for(let tx=Math.floor(cx-W/(2*ts))-1;tx<=Math.ceil(cx+W/(2*ts))+1;tx++){
+    for(let ty=Math.floor(cy-H/(2*ts))-1;ty<=Math.ceil(cy+H/(2*ts))+1;ty++){
+      const wx=((tx%n)+n)%n,wy=Math.max(0,Math.min(n-1,ty)),img=tile(z,wx,wy);
+      const sx=W/2+(tx-cx)*ts,sy=H/2+(ty-cy)*ts;
+      if(img.complete&&img.naturalWidth>0){
+        ctx.save();ctx.globalAlpha=.55;ctx.drawImage(img,~~sx,~~sy,ts,ts);
+        ctx.globalAlpha=.38;ctx.fillStyle='#001428';ctx.fillRect(~~sx,~~sy,ts,ts);ctx.restore();
+      }
+    }
+  }
+  if(map.epi&&map.bd)drawStatic();
+  if(map.epi){const p=ll2p(map.epi.lat,map.epi.lng);xhair(p.x,p.y)}
+}
+
+function xhair(cx,cy){
+  ctx.save();ctx.strokeStyle='#ff2a2a';ctx.lineWidth=1.5;ctx.shadowBlur=14;ctx.shadowColor='#ff2a2a';
+  ctx.beginPath();ctx.arc(cx,cy,14,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx,cy-24);ctx.lineTo(cx,cy-13);ctx.moveTo(cx,cy+13);ctx.lineTo(cx,cy+24);ctx.moveTo(cx-24,cy);ctx.lineTo(cx-13,cy);ctx.moveTo(cx+13,cy);ctx.lineTo(cx+24,cy);ctx.stroke();
+  ctx.fillStyle='#ff2a2a';ctx.beginPath();ctx.arc(cx,cy,2.5,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+
+function drawStatic(){
+  const p=ll2p(map.epi.lat,map.epi.lng),sc=mpp(map.lat,map.zoom),bd=map.bd;
+  [{r:bd.rb,c:'#88ccff',l:`💨 ${fR(bd.rb)}`},{r:bd.rt,c:'#ffaa00',l:`🌡 ${fR(bd.rt)}`},{r:bd.rr,c:'#cc00ff',l:`☢️ ${fR(bd.rr)}`},{r:bd.rf,c:'#ff4400',l:`🔴 ${fR(bd.rf)}`}].forEach(z=>{
+    if(z.r<.5)return;const pr=z.r/sc;
+    ctx.save();ctx.beginPath();ctx.arc(p.x,p.y,pr,0,Math.PI*2);ctx.strokeStyle=z.c;ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.shadowBlur=10;ctx.shadowColor=z.c;ctx.globalAlpha=.8;ctx.stroke();ctx.fillStyle=z.c;ctx.globalAlpha=.06;ctx.fill();ctx.restore();
+    if(pr>28){ctx.save();ctx.font='11px "Share Tech Mono",monospace';const tw=ctx.measureText(z.l).width;ctx.fillStyle='rgba(3,5,8,.85)';ctx.fillRect(p.x-tw/2-4,p.y-pr-19,tw+8,17);ctx.fillStyle=z.c;ctx.shadowBlur=4;ctx.shadowColor=z.c;ctx.fillText(z.l,p.x-tw/2,p.y-pr-6);ctx.restore()}
+  });
+  if(bd.rf>.5){const pr=Math.max(6,bd.rf/sc),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,pr);g.addColorStop(0,'rgba(255,255,200,.9)');g.addColorStop(.2,'rgba(255,160,0,.7)');g.addColorStop(1,'rgba(255,40,0,0)');ctx.save();ctx.beginPath();ctx.arc(p.x,p.y,pr,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.restore()}
+}
+
+// Interactions
+let pinchD=null;
+function pDown(x,y){map.drag=true;map.moved=false;map.lx=x;map.ly=y}
+function pMove(x,y){if(!map.drag)return;const dx=x-map.lx,dy=y-map.ly;if(Math.abs(dx)>2||Math.abs(dy)>2)map.moved=true;map.lx=x;map.ly=y;const s=mpp(map.lat,map.zoom);map.lat+=dy*s/111320;map.lng-=dx*s/(111320*Math.cos(map.lat*Math.PI/180));render()}
+function pUp(x,y,skip){if(!map.moved&&!skip){const ll=p2ll(x,y);map.epi=ll;map.bd=null;render();document.getElementById('status-bar').textContent=`▶ ${ll.lat.toFixed(3)},${ll.lng.toFixed(3)} — LISTO`;if(isMob())document.getElementById('panel').classList.add('off')}map.drag=false;map.moved=false}
+
+canvas.addEventListener('mousedown',e=>{if(!isMob()&&e.clientX<320)return;pDown(e.clientX,e.clientY)});
+canvas.addEventListener('mousemove',e=>{pMove(e.clientX,e.clientY);const ll=p2ll(e.clientX,e.clientY);document.getElementById('coords').textContent=`LAT ${ll.lat.toFixed(4)} / LNG ${ll.lng.toFixed(4)}`});
+canvas.addEventListener('mouseup',e=>pUp(e.clientX,e.clientY,!isMob()&&e.clientX<320));
+canvas.addEventListener('mouseleave',()=>{map.drag=false});
+canvas.addEventListener('touchstart',e=>{if(e.touches.length===1)pDown(e.touches[0].clientX,e.touches[0].clientY);else if(e.touches.length===2)pinchD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length===1)pMove(e.touches[0].clientX,e.touches[0].clientY);else if(e.touches.length===2&&pinchD){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(d/pinchD>1.15){map.zoom=Math.min(18,map.zoom+1);render();pinchD=d}else if(d/pinchD<.87){map.zoom=Math.max(2,map.zoom-1);render();pinchD=d}}},{passive:false});
+canvas.addEventListener('touchend',e=>{if(e.changedTouches.length===1&&e.touches.length===0)pUp(e.changedTouches[0].clientX,e.changedTouches[0].clientY,false);pinchD=null},{passive:true});
+canvas.addEventListener('wheel',e=>{e.preventDefault();const ll=p2ll(e.clientX,e.clientY);map.zoom=Math.max(2,Math.min(18,map.zoom+(e.deltaY<0?1:-1)));const a=ll2p(ll.lat,ll.lng),s=mpp(map.lat,map.zoom);map.lat+=(a.y-e.clientY)*s/111320;map.lng-=(a.x-e.clientX)*s/(111320*Math.cos(map.lat*Math.PI/180));render()},{passive:false});
+document.getElementById('zi').onclick=()=>{map.zoom=Math.min(18,map.zoom+1);render()};
+document.getElementById('zo').onclick=()=>{map.zoom=Math.max(2,map.zoom-1);render()};
+document.getElementById('menu-toggle').addEventListener('click',()=>document.getElementById('panel').classList.toggle('off'));
+document.getElementById('sb').addEventListener('click',doSearch);
+document.getElementById('si').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
+async function doSearch(){const q=document.getElementById('si').value.trim();if(!q)return;try{const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`,{headers:{'Accept-Language':'es'}});const d=await r.json();if(d&&d[0]){map.lat=parseFloat(d[0].lat);map.lng=parseFloat(d[0].lon);map.zoom=13;render()}else document.getElementById('status-bar').textContent='⚠ No encontrado'}catch{document.getElementById('status-bar').textContent='⚠ Error'}}
+
+// PHYSICS
+const C2=299792458**2,TNTJ=4.184e9;
+function calc(g){const m=g*2e-3,E=m*C2,kt=E/(TNTJ*1000),cb=x=>Math.sign(x)*Math.pow(Math.abs(x),1/3);return{E,kt,hp:kt/15*100,tp:kt/50000*100,ln:E/1e9,rf:kt>0?90*cb(kt):0,rr:kt>0?1000*cb(kt):0,rt:kt>0?2100*cb(kt):0,rb:kt>0?3200*cb(kt):0,T:2e9*Math.pow(Math.max(kt/.001,1e-12),.25),ma:m*1000,g}}
+function fe(v){if(!v)return'0';const e=Math.floor(Math.log10(Math.abs(v))),c=(v/10**e).toFixed(2),s='⁰¹²³⁴⁵⁶⁷⁸⁹';return`${c}×10${String(e).split('').map(d=>s[+d]||d).join('')} J`}
+function ft(kt){if(kt<1e-6)return`${(kt*1e9).toFixed(2)} mg TNT`;if(kt<1e-3)return`${(kt*1e6).toFixed(2)} g TNT`;if(kt<1)return`${(kt*1e3).toFixed(2)} t TNT`;if(kt<1000)return`${kt.toFixed(2)} kt`;return`${(kt/1e3).toFixed(3)} Mt`}
+function fR(r){if(r<1)return'<1 m';if(r<1000)return`${Math.round(r)} m`;return`${(r/1e3).toFixed(2)} km`}
+function fm(g){if(g<1e-6)return`${(g*1e9).toFixed(2)} ng`;if(g<1e-3)return`${(g*1e6).toFixed(2)} μg`;if(g<1)return`${(g*1e3).toFixed(3)} mg`;if(g<1000)return`${g.toFixed(4)} g`;if(g<1e6)return`${(g/1e3).toFixed(4)} kg`;return`${(g/1e6).toFixed(4)} t`}
+function fT(T){if(T<1e6)return`${(T/1e3).toFixed(0)} kK`;if(T<1e9)return`~${(T/1e6).toFixed(1)}×10⁶ K`;if(T<1e12)return`~${(T/1e9).toFixed(1)}×10⁹ K`;return`~${(T/1e12).toFixed(1)}×10¹² K`}
+function fB(n){const t=[[1e24,'Sep'],[1e21,'Sx'],[1e18,'Qi'],[1e15,'Q'],[1e12,'B'],[1e9,'M'],[1e6,'mill'],[1e3,'k']];for(const[v,s]of t)if(n>=v)return`${(n/v).toFixed(1)} ${s}`;return n.toFixed(1)}
+function fex(v){if(!v)return'0';const e=Math.floor(Math.log10(Math.abs(v))),c=(v/10**e).toFixed(2),s='⁰¹²³⁴⁵⁶⁷⁸⁹';return`${c}×10${String(e).split('').map(d=>s[+d]||d).join('')}`}
+
+let cg=.25,cu='g';
+function gd(g){switch(cu){case 'g':return fm(g);case 'kg':return`${(g/1e3).toExponential(3)} kg`;case 'mg':return`${(g*1e3).toExponential(3)} mg`;case 'ug':return`${(g*1e6).toExponential(3)} μg`}}
+function upd(){
+  const p=calc(cg);
+  document.getElementById('mdis').textContent=gd(cg);
+  document.getElementById('ej').textContent=fe(p.E);
+  document.getElementById('et').textContent=ft(p.kt);
+  document.getElementById('mt').textContent=fm(p.ma);
+  document.getElementById('tp').textContent=fT(p.T);
+  document.getElementById('rf').textContent=fR(p.rf);
+  document.getElementById('rr').textContent=fR(p.rr);
+  document.getElementById('rth').textContent=fR(p.rt);
+  document.getElementById('rb').textContent=fR(p.rb);
+  document.getElementById('ph').textContent=p.hp<.01?fex(p.hp)+'%':p.hp.toFixed(2)+'%';
+  document.getElementById('bh').style.width=Math.min(p.hp,100)+'%';
+  document.getElementById('pt').textContent=fex(p.tp)+'%';
+  document.getElementById('bt').style.width=Math.min(p.tp*200,100)+'%';
+  document.getElementById('pl').textContent=fB(p.ln)+'×';
+  document.getElementById('bl').style.width=Math.min(Math.log10(p.ln+1)*8,100)+'%';
+}
+document.getElementById('msl').addEventListener('input',function(){cg=Math.pow(10,parseFloat(this.value));upd()});
+document.querySelectorAll('.unit-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.unit-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');cu=b.dataset.u;upd()}));
+
+// EPIC ANIMATION
+let aniId=null;
+const PARTS=[],LGHTS=[],SWAVES=[],DEBR=[];
+function stopAni(){if(aniId){cancelAnimationFrame(aniId);aniId=null}}
+
+function startAni(cx,cy,pow){
+  stopAni();PARTS.length=0;LGHTS.length=0;SWAVES.length=0;DEBR.length=0;
+  const p=Math.max(.05,Math.min(1,pow));
+  const bR=Math.min(canvas.width,canvas.height)*.12*p+30;
+  let t=0,maxT=480;
+
+  // Shockwaves
+  [{spd:22,maxR:.75,c:'#ffffff'},{spd:14,maxR:.6,c:'#ffcc44',d:10},{spd:9,maxR:.5,c:'#ff6600',d:20},{spd:6,maxR:.4,c:'#8888ff',d:35}].forEach((s,i)=>{
+    const maxR=Math.min(canvas.width,canvas.height)*s.maxR;
+    SWAVES.push({r:1,maxR,spd:s.spd,a:1,born:s.d||0,c:s.c});
+  });
+
+  // Fire particles
+  for(let i=0;i<Math.floor(150+p*400);i++){
+    const ang=Math.random()*Math.PI*2,spd=1.5+Math.random()*14*p,life=35+Math.random()*130;
+    PARTS.push({x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,life,ml:life,sz:1.5+Math.random()*9*p,type:Math.random()<.35?'spark':'fire',hue:15+Math.random()*45});
+  }
+
+  // Debris chunks
+  for(let i=0;i<Math.floor(40+p*100);i++){
+    const ang=Math.random()*Math.PI*2,spd=2+Math.random()*20*p,life=90+Math.random()*180;
+    DEBR.push({x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,life,ml:life,sz:1+Math.random()*5,rot:Math.random()*6.28,rv:(Math.random()-.5)*.35,init:false});
+  }
+
+  let nextL=0;
+  function spawnL(){
+    if(t>maxT-80)return;
+    const nL=3+Math.floor(p*6);
+    for(let i=0;i<nL;i++){
+      const ang=Math.random()*Math.PI*2,len=30+Math.random()*bR*2.5;
+      LGHTS.push({x:cx,y:cy,ang,len,life:5+~~(Math.random()*12),ml:1,segs:5+~~(Math.random()*7),c:Math.random()<.5?'#00fff7':Math.random()<.5?'#ffffff':'#ffee00'});
+    }
+    nextL=t+Math.floor(4+Math.random()*20/p);
+  }
+  spawnL();
+
+  function frame(){
+    fxX.clearRect(0,0,fxC.width,fxC.height);
+    const tn=t/maxT;
+
+    // Shockwaves
+    SWAVES.forEach(sw=>{
+      if(t<sw.born)return;
+      sw.r+=sw.spd;sw.spd*=.96;
+      const prog=sw.r/sw.maxR;sw.a=Math.max(0,(1-prog)*.95);
+      if(sw.a<=0)return;
+      fxX.save();
+      fxX.beginPath();fxX.arc(cx,cy,sw.r,0,Math.PI*2);
+      fxX.strokeStyle=sw.c;fxX.lineWidth=Math.max(.5,5*(1-prog));
+      fxX.globalAlpha=sw.a;fxX.shadowBlur=25;fxX.shadowColor=sw.c;fxX.stroke();
+      if(prog<.12){
+        const g=fxX.createRadialGradient(cx,cy,0,cx,cy,sw.r);
+        g.addColorStop(0,`rgba(255,255,255,${.5*(1-prog/.12)})`);g.addColorStop(1,'rgba(255,255,255,0)');
+        fxX.fillStyle=g;fxX.globalAlpha=sw.a*.6;fxX.fill();
+      }
+      fxX.restore();
+    });
+
+    // Fire & sparks
+    for(let i=PARTS.length-1;i>=0;i--){
+      const p=PARTS[i];
+      p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy=p.vy*.97+.06;p.life--;
+      if(p.life<=0){PARTS.splice(i,1);continue}
+      const a=p.life/p.ml;
+      fxX.save();fxX.globalAlpha=a;
+      if(p.type==='spark'){
+        fxX.strokeStyle=`hsl(${p.hue},100%,75%)`;fxX.lineWidth=1.5;fxX.shadowBlur=8;fxX.shadowColor=`hsl(${p.hue},100%,60%)`;
+        fxX.beginPath();fxX.moveTo(p.x,p.y);fxX.lineTo(p.x-p.vx*4,p.y-p.vy*4);fxX.stroke();
+      } else {
+        const sz=p.sz*(.5+a*.5);
+        const g=fxX.createRadialGradient(p.x,p.y,0,p.x,p.y,sz);
+        g.addColorStop(0,'rgba(255,240,120,.95)');
+        g.addColorStop(.3,`hsla(${p.hue},100%,55%,.7)`);
+        g.addColorStop(1,'rgba(200,0,0,0)');
+        fxX.fillStyle=g;fxX.beginPath();fxX.arc(p.x,p.y,sz,0,Math.PI*2);fxX.fill();
+      }
+      fxX.restore();
+    }
+
+    // Debris
+    DEBR.forEach(d=>{
+      if(!d.init){d.ml=d.life;d.init=true}
+      d.x+=d.vx;d.y+=d.vy;d.vx*=.985;d.vy+=.18;d.rot+=d.rv;d.life--;
+      const a=Math.max(0,d.life/d.ml);if(!a)return;
+      fxX.save();fxX.globalAlpha=a*.9;fxX.translate(d.x,d.y);fxX.rotate(d.rot);
+      fxX.fillStyle=`rgba(${140+~~(Math.random()*80)},${60+~~(Math.random()*60)},10,${a})`;
+      fxX.shadowBlur=6;fxX.shadowColor='#ff4400';
+      fxX.fillRect(-d.sz/2,-d.sz/2,d.sz,d.sz*1.8);fxX.restore();
+    });
+
+    // Lightning
+    if(t>=nextL&&t<maxT-80)spawnL();
+    for(let i=LGHTS.length-1;i>=0;i--){
+      const l=LGHTS[i];if(l.ml===1)l.ml=l.life;l.life--;
+      if(l.life<=0){LGHTS.splice(i,1);continue}
+      const a=l.life/l.ml;
+      fxX.save();fxX.globalAlpha=a;fxX.strokeStyle=l.c;fxX.shadowBlur=16;fxX.shadowColor=l.c;fxX.lineWidth=1+a*.5;
+      bolt(fxX,l.x,l.y,l.ang,l.len,l.segs);fxX.restore();
+    }
+
+    // Mushroom / central glow
+    const fa=tn<.18?tn/.18:Math.max(0,1-(tn-.18)/.45);
+    if(fa>0){
+      const fr=bR*(.3+Math.pow(Math.min(tn/.3,1),.5)*.7);
+      const fg=fxX.createRadialGradient(cx,cy,0,cx,cy,fr);
+      fg.addColorStop(0,`rgba(255,255,240,${fa*.98})`);
+      fg.addColorStop(.12,`rgba(255,210,60,${fa*.9})`);
+      fg.addColorStop(.35,`rgba(255,80,0,${fa*.7})`);
+      fg.addColorStop(.65,`rgba(180,10,0,${fa*.4})`);
+      fg.addColorStop(1,'rgba(0,0,0,0)');
+      fxX.save();fxX.fillStyle=fg;fxX.beginPath();fxX.arc(cx,cy,fr,0,Math.PI*2);fxX.fill();
+      // Antimatter purple core
+      fxX.globalAlpha=fa*.55*(1-tn);
+      const ag=fxX.createRadialGradient(cx,cy,0,cx,cy,fr*.35);
+      ag.addColorStop(0,'rgba(220,80,255,.95)');ag.addColorStop(1,'rgba(80,0,200,0)');
+      fxX.fillStyle=ag;fxX.beginPath();fxX.arc(cx,cy,fr*.35,0,Math.PI*2);fxX.fill();
+      fxX.restore();
+    }
+
+    // Rising smoke column
+    if(tn>.22){
+      const sa=Math.min((tn-.22)/.35,1)*.45;
+      const sy=cy-(bR*(tn-.22)*2.5);
+      const sr=bR*.4+bR*(tn-.22)*1.2;
+      fxX.save();
+      const sg=fxX.createRadialGradient(cx,sy,0,cx,sy,sr);
+      sg.addColorStop(0,`rgba(70,65,60,${sa})`);sg.addColorStop(.5,`rgba(45,40,38,${sa*.5})`);sg.addColorStop(1,'rgba(30,28,25,0)');
+      fxX.fillStyle=sg;fxX.beginPath();fxX.ellipse(cx,sy,sr*.8,sr,0,0,Math.PI*2);fxX.fill();
+      // Mushroom cap
+      if(tn>.4){
+        const ca=Math.min((tn-.4)/.25,1)*.4;
+        const csy=sy-sr*.3,csr=sr*1.4;
+        const cg2=fxX.createRadialGradient(cx,csy,0,cx,csy,csr);
+        cg2.addColorStop(0,`rgba(80,70,65,${ca})`);cg2.addColorStop(.6,`rgba(55,50,45,${ca*.5})`);cg2.addColorStop(1,'rgba(0,0,0,0)');
+        fxX.fillStyle=cg2;fxX.beginPath();fxX.ellipse(cx,csy,csr,csr*.55,0,0,Math.PI*2);fxX.fill();
+      }
+      fxX.restore();
+    }
+
+    // Screen shake (offset via CSS transform on map)
+    if(t<30){
+      const shk=(30-t)/30*Math.min(12,8*pow);
+      document.getElementById('map-wrap').style.transform=`translate(${(Math.random()-.5)*shk}px,${(Math.random()-.5)*shk}px)`;
+    } else {
+      document.getElementById('map-wrap').style.transform='';
+    }
+
+    // Orange-red screen tint early
+    if(tn<.1){
+      fxX.save();fxX.fillStyle=`rgba(255,80,0,${(1-tn/.1)*.25})`;fxX.fillRect(0,0,fxC.width,fxC.height);fxX.restore();
+    }
+
+    t++;
+    if(t<maxT) aniId=requestAnimationFrame(frame);
+    else {
+      fxX.clearRect(0,0,fxC.width,fxC.height);
+      document.getElementById('map-wrap').style.transform='';
+      render();
+      showRes(calc(cg));
+    }
+  }
+  aniId=requestAnimationFrame(frame);
+}
+
+function bolt(c,x,y,ang,len,segs){
+  const pts=[{x,y}];let a=ang,sl=len/segs;
+  for(let i=0;i<segs;i++){
+    a+=(Math.random()-.5)*1.3;
+    const l=pts[pts.length-1];pts.push({x:l.x+Math.cos(a)*sl,y:l.y+Math.sin(a)*sl});
+    if(Math.random()<.3&&i<segs-2) bolt(c,l.x,l.y,a+(Math.random()-.5)*1.8,(segs-i)*sl*.45,~~(segs/2));
+  }
+  c.beginPath();c.moveTo(pts[0].x,pts[0].y);pts.forEach(p=>c.lineTo(p.x,p.y));c.stroke();
+}
+
+function hazardLabel(p){
+  if(p.kt < 0.001) return 'Energía muy alta para una masa pequeña; el efecto local sería peligroso.';
+  if(p.kt < 1) return 'Daños severos en calles cercanas al epicentro.';
+  if(p.kt < 15) return 'Evento comparable a una explosión nuclear pequeña.';
+  return 'Evento de destrucción masiva: los radios del mapa deben interpretarse como zonas de peligro extremo.';
+}
+
+function showRes(p){
+  document.getElementById('dtxt').innerHTML = `
+    <b style="color:#00fff7">Resumen fácil:</b><br>
+    Usaste <b>${fm(p.g)}</b> de antimateria. Al tocar la misma cantidad de materia normal, se libera energía equivalente a <b>${ft(p.kt)}</b>.<br><br>
+
+    <div class="result-grid">
+      <div class="result-box"><b style="color:#bf00ff">⚡ Energía</b><span>${fe(p.E)}<br>Es la energía total liberada por E = mc².</span></div>
+      <div class="result-box"><b style="color:#ffaa00">💣 TNT equivalente</b><span>${ft(p.kt)}<br>Forma sencilla de comparar explosiones.</span></div>
+      <div class="result-box"><b style="color:#ff2a2a">☀️ Hiroshima</b><span>${p.hp.toFixed(2)}%<br>Comparación contra una explosión de 15 kt.</span></div>
+      <div class="result-box"><b style="color:#00fff7">🌡 Temp. pico</b><span>${fT(p.T)}<br>Temperatura estimada del punto central.</span></div>
+    </div>
+
+    <b style="color:#ff2a2a">🔴 Bola de fuego:</b> ${fR(p.rf)}<br>
+    Zona central de calor extremo. La destrucción sería prácticamente inmediata.<br><br>
+
+    <b style="color:#bf00ff">☢️ Radiación:</b> ${fR(p.rr)}<br>
+    Energía invisible que puede dañar células, órganos y ADN. No necesita “verse” para ser peligrosa.<br><br>
+
+    <b style="color:#ffaa00">🌡 Quemaduras severas:</b> ${fR(p.rt)}<br>
+    Zona donde el calor podría causar quemaduras graves e incendios.<br><br>
+
+    <b style="color:#88ccff">💨 Onda de choque:</b> ${fR(p.rb)}<br>
+    Golpe de aire comprimido capaz de romper ventanas, dañar estructuras y lanzar objetos.<br>
+
+    <div class="kid-note">
+      <b>Lectura rápida:</b> rojo = destrucción extrema, morado = radiación, naranja = calor, azul = golpe de aire.<br><br>
+      <b>Impacto estimado:</b> ${hazardLabel(p)}
+    </div>
+
+    <br><span style="color:#00fff7">materia + antimateria → 100% energía (E=mc²)</span>
+  `;
+
+  document.getElementById('det-ov').classList.add('show');
+}
+
+function doDetonate(){
+  if(!map.epi){document.getElementById('status-bar').textContent='⚠ TOCA EL MAPA PRIMERO';return}
+  if(isMob())document.getElementById('panel').classList.add('off');
+  const p=calc(cg);map.bd=p;
+  const flash=document.getElementById('flash');
+  flash.style.transition='none';flash.style.opacity='1';
+  setTimeout(()=>{flash.style.transition='opacity .7s';flash.style.opacity='0'},60);
+  const ep=ll2p(map.epi.lat,map.epi.lng);
+  const pow=Math.max(0,Math.min(1,(Math.log10(p.kt+1e-8)+8)/14));
+  render();
+  setTimeout(()=>startAni(ep.x,ep.y,pow),90);
+  document.getElementById('status-bar').textContent='💥 ANIQUILACIÓN EN CURSO';
+}
+
+function doReset(){
+  stopAni();fxX.clearRect(0,0,fxC.width,fxC.height);
+  document.getElementById('map-wrap').style.transform='';
+  map.epi=null;map.bd=null;render();
+  document.getElementById('status-bar').textContent='▶ TOCA EL MAPA';
+  document.getElementById('det-ov').classList.remove('show');
+  document.getElementById('flash').style.opacity='0';
+}
+
+document.getElementById('det-btn').addEventListener('click',doDetonate);
+document.getElementById('mdet').addEventListener('click',doDetonate);
+document.getElementById('rst-btn').addEventListener('click',doReset);
+document.getElementById('mrst').addEventListener('click',doReset);
+document.getElementById('clov').addEventListener('click',()=>document.getElementById('det-ov').classList.remove('show'));
+document.getElementById('edu-btn').addEventListener('click',()=>document.getElementById('lesson-ov').classList.add('show'));
+document.getElementById('lesson-close').addEventListener('click',()=>document.getElementById('lesson-ov').classList.remove('show'));
+document.getElementById('lesson-ov').addEventListener('click',e=>{if(e.target.id==='lesson-ov')document.getElementById('lesson-ov').classList.remove('show')});
+
+resize();upd();
+// Panel: open on desktop, closed on mobile
+if(!isMob())document.getElementById('panel').classList.remove('off');
+</script>
+</body>
+</html>
